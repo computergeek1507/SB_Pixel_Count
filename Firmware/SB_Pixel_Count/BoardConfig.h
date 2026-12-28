@@ -8,6 +8,11 @@
 //#define  VERSION3
 //#define  ON_BOARD_LED
 
+// What the SD card and button B do on boards that have them (VERSION3). By
+// default they are for testing xLights models (.xmodel files). Uncomment this,
+// or build with -DSD_FSEQ_PLAYER, to play FSEQ sequences instead.
+//#define  SD_FSEQ_PLAYER
+
 #if !defined(VERSION1) && !defined(VERSION2) && !defined(VERSION3)
 #define VERSION2
 #endif
@@ -31,7 +36,7 @@
 #endif
 
 #if defined(VERSION3)
-// Pro board: adds a second button (SD/FSEQ menu) and a microSD card
+// Pro board: adds a second button (SD card menu) and a microSD card
 // (SPI0: CS=D7, SCK=D8, MISO=D9, MOSI=D10 - default XIAO RP2040 SPI pins).
 #define PIXEL_PIN    D6  // Digital IO pin connected to the NeoPixels.
 #define BUTTON_A_PIN  D2
@@ -42,4 +47,15 @@
 #define PIXEL2_PIN    12
 #define SD_CS_PIN    D7
 #define HAS_SD_CARD
+#endif
+
+#if !defined(HAS_SD_CARD)
+#undef SD_FSEQ_PLAYER
+#elif !defined(SD_FSEQ_PLAYER)
+#define SD_XMODEL_TESTER
+#endif
+
+// Holding button A opens the model list, except where button B always does.
+#if !defined(SD_XMODEL_TESTER)
+#define MODEL_MENU_ON_HOLD
 #endif

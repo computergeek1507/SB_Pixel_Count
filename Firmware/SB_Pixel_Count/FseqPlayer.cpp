@@ -1,6 +1,6 @@
 #include "FseqPlayer.h"
 
-#if defined(HAS_SD_CARD)
+#if defined(SD_FSEQ_PLAYER)
 
 #include <SD.h>
 #include <SPI.h>
@@ -14,6 +14,7 @@ static int sCsPin = -1;
 
 static char sFileNames[FSEQ_MAX_FILES][FSEQ_MAX_NAME_LEN];
 static int sFileCount = 0;
+static bool sCardFound = false;
 
 static File sFile;
 static bool sPlaying = false;
@@ -51,7 +52,11 @@ void fseqInit(int csPin, Adafruit_NeoPixel &pixels, Adafruit_SSD1306 &oled, uint
 
 int fseqScanFiles() {
   sFileCount = 0;
-  if (!SD.begin(sCsPin)) {
+  // Once mounted, SD.begin() keeps succeeding after the card is pulled.
+  // Unmount first so this really looks for a card.
+  SD.end();
+  sCardFound = SD.begin(sCsPin);
+  if (!sCardFound) {
     setError("No SD card");
     return 0;
   }
@@ -76,6 +81,8 @@ int fseqScanFiles() {
   }
   return sFileCount;
 }
+
+bool fseqCardFound() { return sCardFound; }
 
 int fseqFileCount() { return sFileCount; }
 
@@ -238,4 +245,4 @@ void fseqDrawPlaying(int selectedIndex) {
   sOled->display();
 }
 
-#endif // HAS_SD_CARD
+#endif // SD_FSEQ_PLAYER
