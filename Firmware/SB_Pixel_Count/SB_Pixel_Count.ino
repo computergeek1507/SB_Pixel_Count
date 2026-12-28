@@ -6,6 +6,7 @@
 #include <OneButton.h>
 #include "BoardConfig.h"
 #include "FseqPlayer.h"
+#include "CardModels.h"
 #include "ModelTest.h"
 
 #if defined(VERSION2)
@@ -289,6 +290,8 @@ void LongPress(void *oneButton)
       break;
     case AppState::MODEL_MENU:
       if (modelMenuIndex < modelTestCount()) {
+        drawMessage("Loading", "model...");
+        modelTestSelect(modelMenuIndex);
         modelBars = BarPattern::VERTICAL;
         modelTestDirty = true;
         appState = AppState::MODEL_TEST;
@@ -309,6 +312,9 @@ void DuringLongPress(void *oneButton)
 {
   if (holdPending && button.getPressedMs() >= MODEL_MENU_HOLD_MS) {
     holdPending = false;
+#if defined(HAS_SD_CARD)
+    scanCard();
+#endif
     startModelTest();
   }
 }
@@ -343,9 +349,9 @@ void updateModelTest()
   modelTestDirty = false;
   modelTestDrawnMs = millis();
   // Resend the static pattern too, so a prop plugged in mid-test lights up.
-  modelTestShowBars(modelMenuIndex, modelBars);
+  modelTestShowBars(modelBars);
   float volts = ina219.getBusVoltage_V() + ina219.getShuntVoltage_mV() / 1000;
-  modelTestDrawStatus(modelMenuIndex, modelBars, pixel_count, volts,
+  modelTestDrawStatus(modelBars, pixel_count, volts,
                       ina219.getCurrent_mA() / 1000);
 }
 
@@ -364,16 +370,35 @@ void drawHoldPrompt()
   display.display();
 }
 
+void drawMessage(const char *line1, const char *line2)
+{
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print(line1);
+  display.setCursor(0, 16);
+  display.print(line2);
+  display.display();
+}
+
 #if defined(HAS_SD_CARD)
+void scanCard()
+{
+  // Looking for a missing card can take a few seconds.
+  drawMessage("Checking", "SD card...");
+  fseqScanFiles();
+  cardModelsScan(fseqCardFound());
+}
+
 // Button B: browse and play FSEQ files if there is an SD card, otherwise open
-// the model test. Called on release, so a hold doesn't also count as a tap.
+// the model test. A card with only models on it also opens the model test.
+// Called on release, so a hold doesn't also count as a tap.
 void Button2Click(void *oneButton)
 {
   switch (appState) {
     case AppState::NORMAL:
-      drawCheckingCard();  // looking for a missing card can take a few seconds
-      fseqScanFiles();
-      if (fseqCardFound()) {
+      scanCard();
+      if (fseqFileCount() > 0 || (fseqCardFound() && cardModelsCount() == 0)) {
         fseqMenuIndex = 0;
         appState = AppState::FSEQ_MENU;
       } else {
@@ -408,17 +433,6 @@ void Button2LongPress(void *oneButton)
       appState = AppState::FSEQ_PLAYING;
     }
   }
-}
-
-void drawCheckingCard()
-{
-  display.clearDisplay();
-  display.setTextSize(2);
-  display.setCursor(0, 0);
-  display.print("Checking");
-  display.setCursor(0, 16);
-  display.print("SD card...");
-  display.display();
 }
 #endif
 

@@ -1,35 +1,60 @@
 #include "ModelTest.h"
 
-struct TestModel {
-  const char *name;
-  uint16_t nodeCount;
-  uint16_t width;
-  uint16_t height;
-  const uint16_t (*xy)[2];  // column, row (0,0 = top left) of each node
-};
-
+#include "CardModels.h"
+#include "TestModel.h"
 #include "ModelData.h"
 
-#define NO_PIXEL 0xFFFF     // node number not used in the model's grid
 #define MAX_BARS 6          // two red/green/blue repeats across the model
 #define MENU_ROWS 5
 #define LINE_CHARS 21       // characters per OLED line at text size 1
 
-static const int kModelCount = sizeof(kTestModels) / sizeof(kTestModels[0]);
+static const int kBuiltInCount = sizeof(kTestModels) / sizeof(kTestModels[0]);
 
 static Adafruit_NeoPixel *sPixels = nullptr;
 static Adafruit_SSD1306 *sOled = nullptr;
+
+static TestModel sCurrent;
+static const char *sError = "No model";  // nullptr while sCurrent is valid
 
 void modelTestInit(Adafruit_NeoPixel &pixels, Adafruit_SSD1306 &oled) {
   sPixels = &pixels;
   sOled = &oled;
 }
 
-int modelTestCount() { return kModelCount; }
+// Models on the SD card are listed before the built-in ones.
+static int cardCount() {
+#if defined(HAS_SD_CARD)
+  return cardModelsCount();
+#else
+  return 0;
+#endif
+}
 
-void modelTestShowBars(int index, BarPattern pattern) {
-  if (index < 0 || index >= kModelCount) return;
-  const TestModel &model = kTestModels[index];
+int modelTestCount() { return cardCount() + kBuiltInCount; }
+
+static const char *entryName(int index) {
+#if defined(HAS_SD_CARD)
+  if (index < cardCount()) return cardModelsName(index);
+#endif
+  index -= cardCount();
+  return index < kBuiltInCount ? kTestModels[index].name : "Exit";
+}
+
+void modelTestSelect(int index) {
+  sCurrent.name = entryName(index);
+#if defined(HAS_SD_CARD)
+  if (index < cardCount()) {
+    sError = cardModelsLoad(index, sPixels->numPixels(), sCurrent);
+    return;
+  }
+#endif
+  sCurrent = kTestModels[index - cardCount()];
+  sError = nullptr;
+}
+
+void modelTestShowBars(BarPattern pattern) {
+  if (sError != nullptr) return;
+  const TestModel &model = sCurrent;
   const uint32_t colors[3] = {
     Adafruit_NeoPixel::Color(255, 0, 0),
     Adafruit_NeoPixel::Color(0, 255, 0),
@@ -69,7 +94,7 @@ static void endScreen(const char *help) {
 }
 
 void modelTestDrawMenu(int selectedIndex) {
-  const int entries = kModelCount + 1;  // + Exit
+  const int entries = modelTestCount() + 1;  // + Exit
   // Keep the selected line in the middle of the list where possible.
   int first = selectedIndex - MENU_ROWS / 2;
   if (first > entries - MENU_ROWS) first = entries - MENU_ROWS;
@@ -80,19 +105,23 @@ void modelTestDrawMenu(int selectedIndex) {
     const int entry = first + row;
     sOled->setCursor(0, row * 10);
     sOled->print(entry == selectedIndex ? '>' : ' ');
-    printClipped(entry < kModelCount ? kTestModels[entry].name : "Exit", LINE_CHARS - 1);
+    printClipped(entryName(entry), LINE_CHARS - 1);
   }
   endScreen("Tap=Next Hold=Select");
 }
 
-void modelTestDrawStatus(int index, BarPattern pattern, uint32_t countedPixels,
+void modelTestDrawStatus(BarPattern pattern, uint32_t countedPixels,
                          float volts, float amps) {
-  if (index < 0 || index >= kModelCount) return;
   beginScreen();
-  printClipped(kTestModels[index].name, LINE_CHARS);
+  printClipped(sCurrent.name, LINE_CHARS);
   sOled->setCursor(0, 12);
+  if (sError != nullptr) {
+    sOled->print(sError);
+    endScreen("Hold=Back");
+    return;
+  }
   sOled->print("Model:");
-  sOled->print(kTestModels[index].nodeCount);
+  sOled->print(sCurrent.nodeCount);
   sOled->print(" Count:");
   sOled->print(countedPixels);
   sOled->setCursor(0, 24);

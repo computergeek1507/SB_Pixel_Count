@@ -45,16 +45,19 @@ The RP2040 firmware (V1, V2, V3 Pro) can show static red/green/blue bars on a pr
 - In the list: tap for the next model, hold to start the test. "Exit" at the end of the list returns to the normal modes.
 - In the test: tap to switch between vertical and horizontal bars, hold to go back to the list.
 
-On the V3 Pro, button A works as above. Tapping button B opens the FSEQ menu if an SD card is found, or the model list if not. Once the list is open, either button works.
+On the V3 Pro, button A works as above. Tapping button B opens the FSEQ menu if an SD card is found, or the model list if there is no card or the card has models but no `.fseq` files. Once the list is open, either button works.
 
 **Adding models**
 
-Models are compiled into the firmware.
+In xLights, export the model as a `.xmodel` file. It must be a custom model; for a matrix, tree, etc. use "Export as Custom xLights Model".
 
-1. In xLights, export the model as a `.xmodel` file. It must be a custom model; for a matrix, tree, etc. use "Export as Custom xLights Model".
-2. Put the file in `Firmware/Models/` and delete any models you don't want listed.
-3. Run `python Firmware/tools/xmodel2header.py` (Python 3, no extra packages) to regenerate `ModelData.h`.
-4. Rebuild and flash the firmware.
+On the V3 Pro, copy the file to the root of the SD card (up to 64 models). Models on the card are listed first, by file name, followed by the ones built into the firmware. If a file holds several models, the first custom model is used.
+
+To build models into the firmware, which is the only option on V1 and V2:
+
+1. Put the file in `Firmware/Models/` and delete any models you don't want listed.
+2. Run `python Firmware/tools/xmodel2header.py` (Python 3, no extra packages) to regenerate `ModelData.h`.
+3. Rebuild and flash the firmware.
 
 ## [Video of SB Pixel Count](https://youtu.be/7ThN9TBFA-g)
 
