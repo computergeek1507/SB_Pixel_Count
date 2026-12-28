@@ -6,7 +6,6 @@
 //#define  VERSION1
 //#define  VERSION2
 //#define  VERSION3
-//#define  ON_BOARD_LED
 
 // What the SD card and button B do on boards that have them (VERSION3). By
 // default they are for testing xLights models (.xmodel files). Uncomment this,
@@ -47,6 +46,13 @@
 #define PIXEL2_PIN    12
 #define SD_CS_PIN    D7
 #define HAS_SD_CARD
+#endif
+
+// Only boards built on the Seeed XIAO RP2040 module (HW2/HW3) have the
+// on-board LED. ARDUINO_SEEED_XIAO_RP2040 is defined by the core itself
+// from the board selected in the IDE/FQBN, not by VERSION1/2/3.
+#if defined(ARDUINO_SEEED_XIAO_RP2040)
+#define ON_BOARD_LED
 #endif
 
 #if !defined(HAS_SD_CARD)

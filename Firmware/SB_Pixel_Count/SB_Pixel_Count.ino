@@ -38,7 +38,7 @@ Adafruit_INA219 ina219;
 
 Adafruit_NeoPixel strip(PIXEL_COUNT, PIXEL_PIN, NEO_RGB + NEO_KHZ800);
 #if defined(ON_BOARD_LED)
-Adafruit_NeoPixel strip2(PIXEL2_COUNT, PIXEL2_PIN, NEO_RGB + NEO_KHZ800);
+Adafruit_NeoPixel strip2(PIXEL2_COUNT, PIXEL2_PIN, NEO_GRB + NEO_KHZ800);
 #endif
 
 OneButton button = OneButton(
