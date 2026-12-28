@@ -1,6 +1,7 @@
 // Static color bars mapped onto xLights custom models, to check that a prop
 // was pixeled in the right order. Models come from the SD card on boards that
-// have one (see CardModels.h), followed by the ones compiled in: ModelData.h is
+// have one (see CardModels.h), followed by the ones in the firmware. Those are
+// added by the web builder (see FlashModels.h) or compiled in: ModelData.h is
 // generated from Firmware/Models/*.xmodel by Firmware/tools/xmodel2header.py.
 #pragma once
 
