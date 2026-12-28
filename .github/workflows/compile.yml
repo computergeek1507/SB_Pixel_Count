@@ -7,12 +7,21 @@ on:
 
 jobs:
   compile-rp2040-sketch:
+    name: compile-rp2040-sketch (${{ matrix.name }})
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        version: [VERSION1, VERSION2, VERSION3]
+        include:
+          - name: VERSION1
+            flags: -DVERSION1
+          - name: VERSION2
+            flags: -DVERSION2
+          - name: VERSION3
+            flags: -DVERSION3
+          - name: VERSION3-FSEQ
+            flags: -DVERSION3 -DSD_FSEQ_PLAYER
 
     steps:
       # This step makes the contents of the repository available to the workflow
@@ -20,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
 
       # For more information: https://github.com/arduino/compile-sketches#readme
-      - name: Compile sketch (${{ matrix.version }})
+      - name: Compile sketch (${{ matrix.name }})
         uses: arduino/compile-sketches@v1
         with:
           platforms: |
@@ -42,18 +51,18 @@ jobs:
           fqbn: "rp2040:rp2040:seeed_xiao_rp2040"
           #fqbn: "rp2040:rp2040:rpipico"
           # VERSION1/VERSION2/VERSION3 select the pin mapping for a given PCB
-          # revision (see the #define block at the top of SB_Pixel_Count.ino).
-          # Passing it as a build flag lets CI cover all three revisions
-          # without editing the sketch.
+          # revision, and SD_FSEQ_PLAYER what the VERSION3 SD card is used for
+          # (see BoardConfig.h). Passing them as build flags lets CI cover
+          # every combination without editing the sketch.
           cli-compile-flags: |
             - --export-binaries
             - --build-property
-            - compiler.cpp.extra_flags=-D${{ matrix.version }}
+            - compiler.cpp.extra_flags=${{ matrix.flags }}
 
       - name: Upload Export Files as Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: uf2-${{ matrix.version }}
+          name: uf2-${{ matrix.name }}
           path: ./Firmware/SB_Pixel_Count/**/*.uf2
           if-no-files-found: error
           retention-days: 60

@@ -1,12 +1,13 @@
 // SD-card FSEQ (xLights/Falcon Player sequence) file browsing and playback.
-// Only used on VERSION3 (Pro) boards, which have a microSD slot. Supports
+// Only built with SD_FSEQ_PLAYER on boards with an SD card (see BoardConfig.h),
+// in place of the xLights models in CardModels.h. Supports
 // uncompressed FSEQ v1/v2 files, mapped straight through as sequential RGB
 // channels (channel 0-2 = pixel 0, 3-5 = pixel 1, ...).
 #pragma once
 
 #include "BoardConfig.h"
 
-#if defined(HAS_SD_CARD)
+#if defined(SD_FSEQ_PLAYER)
 
 #include <Adafruit_NeoPixel.h>
 #include <Adafruit_SSD1306.h>
@@ -45,4 +46,4 @@ const char *fseqLastError();
 void fseqDrawMenu(int selectedIndex);
 void fseqDrawPlaying(int selectedIndex);
 
-#endif // HAS_SD_CARD
+#endif // SD_FSEQ_PLAYER

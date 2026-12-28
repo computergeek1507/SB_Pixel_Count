@@ -23,7 +23,7 @@ void modelTestInit(Adafruit_NeoPixel &pixels, Adafruit_SSD1306 &oled) {
 
 // Models on the SD card are listed before the built-in ones.
 static int cardCount() {
-#if defined(HAS_SD_CARD)
+#if defined(SD_XMODEL_TESTER)
   return cardModelsCount();
 #else
   return 0;
@@ -33,7 +33,7 @@ static int cardCount() {
 int modelTestCount() { return cardCount() + kBuiltInCount; }
 
 static const char *entryName(int index) {
-#if defined(HAS_SD_CARD)
+#if defined(SD_XMODEL_TESTER)
   if (index < cardCount()) return cardModelsName(index);
 #endif
   index -= cardCount();
@@ -42,7 +42,7 @@ static const char *entryName(int index) {
 
 void modelTestSelect(int index) {
   sCurrent.name = entryName(index);
-#if defined(HAS_SD_CARD)
+#if defined(SD_XMODEL_TESTER)
   if (index < cardCount()) {
     sError = cardModelsLoad(index, sPixels->numPixels(), sCurrent);
     return;

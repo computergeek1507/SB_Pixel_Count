@@ -1,8 +1,9 @@
 #include "CardModels.h"
 
-#if defined(HAS_SD_CARD)
+#if defined(SD_XMODEL_TESTER)
 
 #include <SD.h>
+#include <SPI.h>
 #include <algorithm>
 #include <strings.h>
 #include "XModelParser.h"
@@ -15,9 +16,12 @@ static int sCount = 0;
 static uint16_t (*sXy)[2] = nullptr;
 static uint16_t sXySize = 0;
 
-int cardModelsScan(bool cardFound) {
+int cardModelsScan(int csPin) {
   sCount = 0;
-  if (!cardFound) return 0;
+  // Once mounted, SD.begin() keeps succeeding after the card is pulled.
+  // Unmount first so this really looks for a card.
+  SD.end();
+  if (!SD.begin(csPin)) return 0;
   File dir = SD.open("/");
   if (!dir) return 0;
 
@@ -82,4 +86,4 @@ const char *cardModelsLoad(int index, uint16_t maxNodes, TestModel &model) {
   return parser.finish(model);
 }
 
-#endif // HAS_SD_CARD
+#endif // SD_XMODEL_TESTER

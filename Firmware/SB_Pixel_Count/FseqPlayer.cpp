@@ -1,6 +1,6 @@
 #include "FseqPlayer.h"
 
-#if defined(HAS_SD_CARD)
+#if defined(SD_FSEQ_PLAYER)
 
 #include <SD.h>
 #include <SPI.h>
@@ -245,4 +245,4 @@ void fseqDrawPlaying(int selectedIndex) {
   sOled->display();
 }
 
-#endif // HAS_SD_CARD
+#endif // SD_FSEQ_PLAYER

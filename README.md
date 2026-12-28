@@ -31,7 +31,7 @@ This repo tracks a few PCB/firmware revisions side by side. `Firmware/SB_Pixel_C
 | V1 (Original) | [`V1/`](https://github.com/computergeek1507/SB_Pixel_Count/tree/main/V1) | Waveshare RP2040-Tiny | `VERSION1` | [Open](https://computergeek1507.github.io/SB_Pixel_Count/V1/PCB/bom/ibom.html) | The board described above. |
 | V2 | [`V2/`](https://github.com/computergeek1507/SB_Pixel_Count/tree/main/V2) | Seeed XIAO RP2040 | `VERSION2` (default) | [Open](https://computergeek1507.github.io/SB_Pixel_Count/V2/PCB/bom/ibom.html) | Standard redesign around the XIAO RP2040 module - firmware updates over USB (drag-and-drop UF2), no external programmer needed. |
 | V2 Lite | [`V2 Lite/`](https://github.com/computergeek1507/SB_Pixel_Count/tree/main/V2%20Lite) | ATtiny1614 (megaTinyCore) | [`Firmware/ATtiny1614_Count/`](https://github.com/computergeek1507/SB_Pixel_Count/tree/main/Firmware/ATtiny1614_Count) | [Open](https://computergeek1507.github.io/SB_Pixel_Count/V2%20Lite/PCB/bom/ibom.html) | Cost-reduced BOM built around a bare ATtiny1614 instead of a RP2040 module; trades USB firmware updates for a UPDI programmer requirement. Uses FAB_LED/SSD1306Ascii instead of the Adafruit libraries to fit in 16KB flash / 2KB RAM. Shares the same case as V2 (`V2/Case/` and `V2 Lite/Case/` are the same design). |
-| V3 Pro | [`V3 Pro/`](https://github.com/computergeek1507/SB_Pixel_Count/tree/main/V3%20Pro) | Seeed XIAO RP2040 | `VERSION3` | [Open](https://computergeek1507.github.io/SB_Pixel_Count/V3%20Pro/PCB/bom/ibom.html) | Adds a second button and a microSD card slot for playing back xLights FSEQ sequences on the strip (`Firmware/SB_Pixel_Count/FseqPlayer.*`). |
+| V3 Pro | [`V3 Pro/`](https://github.com/computergeek1507/SB_Pixel_Count/tree/main/V3%20Pro) | Seeed XIAO RP2040 | `VERSION3` | [Open](https://computergeek1507.github.io/SB_Pixel_Count/V3%20Pro/PCB/bom/ibom.html) | Adds a second button and a microSD card slot, for testing xLights models from the card or, as a build option, playing back xLights FSEQ sequences on the strip. See [V3 Pro SD card](#v3-pro-sd-card). |
 
 Each variant folder that has its own `PCB/` directory also has its own `jlcpcb/production_files` gerbers/BOM/CPL for ordering that specific board.
 
@@ -45,19 +45,30 @@ The RP2040 firmware (V1, V2, V3 Pro) can show static red/green/blue bars on a pr
 - In the list: tap for the next model, hold to start the test. "Exit" at the end of the list returns to the normal modes.
 - In the test: tap to switch between vertical and horizontal bars, hold to go back to the list.
 
-On the V3 Pro, button A works as above. Tapping button B opens the FSEQ menu if an SD card is found, or the model list if there is no card or the card has models but no `.fseq` files. Once the list is open, either button works.
+On the V3 Pro, button A works as above, and tapping button B opens the list right away. Once the list is open, either button works.
 
 **Adding models**
 
 In xLights, export the model as a `.xmodel` file. It must be a custom model; for a matrix, tree, etc. use "Export as Custom xLights Model".
 
-On the V3 Pro, copy the file to the root of the SD card (up to 64 models). Models on the card are listed first, by file name, followed by the ones built into the firmware. If a file holds several models, the first custom model is used.
+On the V3 Pro (default build), copy the file to the root of the SD card (up to 64 models). Models on the card are listed first, by file name, followed by the ones built into the firmware. If a file holds several models, the first custom model is used.
 
-To build models into the firmware, which is the only option on V1 and V2:
+To build models into the firmware, which is the only option on V1, V2 and the FSEQ player build:
 
 1. Put the file in `Firmware/Models/` and delete any models you don't want listed.
 2. Run `python Firmware/tools/xmodel2header.py` (Python 3, no extra packages) to regenerate `ModelData.h`.
 3. Rebuild and flash the firmware.
+
+## V3 Pro SD card
+
+The SD card and button B do one of two jobs, chosen when the firmware is built:
+
+| Build | Flags | SD card and button B |
+| --- | --- | --- |
+| Model tester (default) | `-DVERSION3` | Test `.xmodel` files from the card, see [Model Test Mode](#model-test-mode). |
+| FSEQ player | `-DVERSION3 -DSD_FSEQ_PLAYER` | Browse and play uncompressed `.fseq` files from the card. With no card, button B opens the list of built-in models. |
+
+In the Arduino IDE, uncomment `VERSION3`, and `SD_FSEQ_PLAYER` for the FSEQ player, in `Firmware/SB_Pixel_Count/BoardConfig.h`.
 
 ## [Video of SB Pixel Count](https://youtu.be/7ThN9TBFA-g)
 

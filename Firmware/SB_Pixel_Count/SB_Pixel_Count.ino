@@ -49,11 +49,13 @@ OneButton button = OneButton(
 
 #if defined(HAS_SD_CARD)
 OneButton button2 = OneButton(
-  BUTTON_B_PIN,  // Input pin for the FSEQ menu button
+  BUTTON_B_PIN,  // Input pin for the SD card menu button
   true,        // Button is active LOW
   true         // Enable internal pull-up resistor
 );
+#endif
 
+#if defined(SD_FSEQ_PLAYER)
 int fseqMenuIndex = 0;
 #endif
 
@@ -131,7 +133,9 @@ void setup() {
   button2.attachLongPressStart(Button2LongPress, &button2);
   button2.setDebounceMs(20);
   button2.setLongPressIntervalMs(800);
+#endif
 
+#if defined(SD_FSEQ_PLAYER)
   Serial.println("SD card init");
   fseqInit(SD_CS_PIN, strip, display, PIXEL_COUNT);
   fseqScanFiles();
@@ -171,7 +175,7 @@ void loop() {
     return;
   }
 
-#if defined(HAS_SD_CARD)
+#if defined(SD_FSEQ_PLAYER)
   if (appState == AppState::FSEQ_MENU) {
     fseqDrawMenu(fseqMenuIndex);
     delay(10);
@@ -253,7 +257,7 @@ void ShortPress(void *oneButton)
   if (appState == AppState::MODEL_MENU || appState == AppState::MODEL_TEST) {
     return;
   }
-#if defined(HAS_SD_CARD)
+#if defined(SD_FSEQ_PLAYER)
   // Button A cancels out of the FSEQ menu/playback back to normal mode.
   if (appState != AppState::NORMAL) {
     if (appState == AppState::FSEQ_PLAYING) {
@@ -312,9 +316,6 @@ void DuringLongPress(void *oneButton)
 {
   if (holdPending && button.getPressedMs() >= MODEL_MENU_HOLD_MS) {
     holdPending = false;
-#if defined(HAS_SD_CARD)
-    scanCard();
-#endif
     startModelTest();
   }
 }
@@ -330,6 +331,11 @@ void LongPressStop(void *oneButton)
 
 void startModelTest()
 {
+#if defined(SD_XMODEL_TESTER)
+  // Looking for a missing card can take a few seconds.
+  drawMessage("Checking", "SD card...");
+  cardModelsScan(SD_CS_PIN);
+#endif
   modelMenuIndex = 0;
   openModelMenu();
 }
@@ -382,29 +388,18 @@ void drawMessage(const char *line1, const char *line2)
 }
 
 #if defined(HAS_SD_CARD)
-void scanCard()
-{
-  // Looking for a missing card can take a few seconds.
-  drawMessage("Checking", "SD card...");
-  fseqScanFiles();
-  cardModelsScan(fseqCardFound());
-}
-
-// Button B: browse and play FSEQ files if there is an SD card, otherwise open
-// the model test. A card with only models on it also opens the model test.
-// Called on release, so a hold doesn't also count as a tap.
+// Button B. Called on release, so a hold doesn't also count as a tap.
 void Button2Click(void *oneButton)
 {
   switch (appState) {
     case AppState::NORMAL:
-      scanCard();
-      if (fseqFileCount() > 0 || (fseqCardFound() && cardModelsCount() == 0)) {
-        fseqMenuIndex = 0;
-        appState = AppState::FSEQ_MENU;
-      } else {
-        startModelTest();
-      }
+      openCardMenu();
       break;
+    case AppState::MODEL_MENU:
+    case AppState::MODEL_TEST:
+      Click(oneButton);  // same as button A
+      break;
+#if defined(SD_FSEQ_PLAYER)
     case AppState::FSEQ_MENU:
       if (fseqFileCount() > 0) {
         fseqMenuIndex = (fseqMenuIndex + 1) % fseqFileCount();
@@ -414,9 +409,8 @@ void Button2Click(void *oneButton)
       fseqStop();
       appState = AppState::FSEQ_MENU;
       break;
-    case AppState::MODEL_MENU:
-    case AppState::MODEL_TEST:
-      Click(oneButton);  // same as button A
+#endif
+    default:
       break;
   }
 }
@@ -428,11 +422,29 @@ void Button2LongPress(void *oneButton)
     LongPress(oneButton);  // same as button A
     return;
   }
+#if defined(SD_FSEQ_PLAYER)
   if (appState == AppState::FSEQ_MENU && fseqFileCount() > 0) {
     if (fseqStart(fseqMenuIndex)) {
       appState = AppState::FSEQ_PLAYING;
     }
   }
+#endif
+}
+
+// Opens what the SD card is used for in this build (see BoardConfig.h).
+void openCardMenu()
+{
+#if defined(SD_FSEQ_PLAYER)
+  // Looking for a missing card can take a few seconds.
+  drawMessage("Checking", "SD card...");
+  fseqScanFiles();
+  if (fseqCardFound()) {
+    fseqMenuIndex = 0;
+    appState = AppState::FSEQ_MENU;
+    return;
+  }
+#endif
+  startModelTest();
 }
 #endif
 
