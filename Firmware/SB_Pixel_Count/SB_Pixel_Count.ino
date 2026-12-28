@@ -555,6 +555,7 @@ void update_power_display(int pixelNum, String const& mode_str  ) {
   
   // Update display.
   display.clearDisplay();
+  display.setTextSize(2);  // the FSEQ screens leave it at 1
   display.setCursor(0, 0);
   display.print("Pixels:");
   display.print(pixelNum);
