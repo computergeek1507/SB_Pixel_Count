@@ -9,7 +9,7 @@
 
 #include "TestModel.h"
 
-#define CARD_MAX_MODELS 64
+#define CARD_MAX_MODELS 200
 
 // Re-mounts the SD card and lists the *.xmodel files. Returns the number found
 // (0 if no card / no files).
