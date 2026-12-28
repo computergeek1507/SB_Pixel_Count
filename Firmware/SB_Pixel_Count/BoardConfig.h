@@ -54,3 +54,8 @@
 #elif !defined(SD_FSEQ_PLAYER)
 #define SD_XMODEL_TESTER
 #endif
+
+// Holding button A opens the model list, except where button B always does.
+#if !defined(SD_XMODEL_TESTER)
+#define MODEL_MENU_ON_HOLD
+#endif

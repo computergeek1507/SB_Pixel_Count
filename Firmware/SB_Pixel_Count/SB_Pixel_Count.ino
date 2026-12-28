@@ -65,7 +65,9 @@ int modelMenuIndex = 0;
 BarPattern modelBars = BarPattern::VERTICAL;
 unsigned long modelTestDrawnMs = 0;
 bool modelTestDirty = false;
+#if defined(MODEL_MENU_ON_HOLD)
 bool holdPending = false;  // held past a long press, not yet a count or the menu
+#endif
 
 uint32_t pixel_count = 0;
 uint16_t color = 0;
@@ -121,8 +123,10 @@ void setup() {
   button.attachPress(ShortPress, &button);
   button.attachClick(Click, &button);
   button.attachLongPressStart(LongPress, &button);
+#if defined(MODEL_MENU_ON_HOLD)
   button.attachDuringLongPress(DuringLongPress, &button);
   button.attachLongPressStop(LongPressStop, &button);
+#endif
   button.setDebounceMs(20);
   button.setPressMs(800);
 
@@ -150,12 +154,14 @@ void setup() {
 void loop() {
   button.tick();
 
+#if defined(MODEL_MENU_ON_HOLD)
   if (holdPending) {
     drawHoldPrompt();
     delay(10);
     yield();
     return;
   }
+#endif
 
 #if defined(HAS_SD_CARD)
   button2.tick();
@@ -289,8 +295,12 @@ void LongPress(void *oneButton)
 {
   switch (appState) {
     case AppState::NORMAL:
+#if defined(MODEL_MENU_ON_HOLD)
       // Release now to count, or keep holding for the model list.
       holdPending = true;
+#else
+      countPixels();
+#endif
       break;
     case AppState::MODEL_MENU:
       if (modelMenuIndex < modelTestCount()) {
@@ -311,6 +321,7 @@ void LongPress(void *oneButton)
   }
 }
 
+#if defined(MODEL_MENU_ON_HOLD)
 // Called repeatedly while the button stays held after a long press.
 void DuringLongPress(void *oneButton)
 {
@@ -328,6 +339,22 @@ void LongPressStop(void *oneButton)
     countPixels();
   }
 }
+
+void drawHoldPrompt()
+{
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print("Release:");
+  display.setCursor(0, 16);
+  display.print(" Count");
+  display.setCursor(0, 32);
+  display.print("Hold:");
+  display.setCursor(0, 48);
+  display.print(" Models");
+  display.display();
+}
+#endif
 
 void startModelTest()
 {
@@ -359,21 +386,6 @@ void updateModelTest()
   float volts = ina219.getBusVoltage_V() + ina219.getShuntVoltage_mV() / 1000;
   modelTestDrawStatus(modelBars, pixel_count, volts,
                       ina219.getCurrent_mA() / 1000);
-}
-
-void drawHoldPrompt()
-{
-  display.clearDisplay();
-  display.setTextSize(2);
-  display.setCursor(0, 0);
-  display.print("Release:");
-  display.setCursor(0, 16);
-  display.print(" Count");
-  display.setCursor(0, 32);
-  display.print("Hold:");
-  display.setCursor(0, 48);
-  display.print(" Models");
-  display.display();
 }
 
 void drawMessage(const char *line1, const char *line2)

@@ -45,7 +45,7 @@ The RP2040 firmware (V1, V2, V3 Pro) can show static red/green/blue bars on a pr
 - In the list: tap for the next model, hold to start the test. "Exit" at the end of the list returns to the normal modes.
 - In the test: tap to switch between vertical and horizontal bars, hold to go back to the list.
 
-On the V3 Pro, button A works as above, and tapping button B opens the list right away. Once the list is open, either button works.
+The default V3 Pro build is different: tap button B to open the list, and holding button A only recounts the pixels. Once the list is open, either button works. The FSEQ player build uses the 2 second hold on button A as above.
 
 **Adding models**
 
