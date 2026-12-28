@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Count model builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1b1526;--deep:#0d0a13;--line:#4a3f60;--ink:#f6f2fc;--soft:#c3b8d6;--hot:#ff5a47}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(16px,calc(50vw - 560px))}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px}
+p{margin:0 0 12px;max-width:66ch}
+a{color:inherit}
+button,.pick{font:inherit;font-weight:600;line-height:1.2;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover,.pick:hover{border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.main{background:var(--hot);border-color:var(--hot);color:#1a0603}
+:focus-visible,.pick:focus-within{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<style>
+#drop{border:2px dashed var(--line);border-radius:12px;padding:20px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:20px}
+#drop.over{border-color:var(--hot);background:#2a1f39}
+.pick{display:inline-flex;align-items:center}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+#errors{margin:12px 0 0;padding:0;list-style:none;color:#ffb3a8}
+</style>
+<header class="band">
+  <h1>Put your xLights models on a Pixel Count V2</h1>
+  <p>Add your <code>.xmodel</code> files, download one firmware file, and copy it to the board. The test mode then shows color bars on each prop, so you can see if a pixel is in the wrong hole.</p>
+  <div id="drop">
+    <label class="pick main">Add .xmodel files<input id="files" type="file" multiple></label>
+    <span>or drop them here. They stay on your device.</span>
+  </div>
+  <ul id="errors" role="alert"></ul>
+</header>
+
+<style>
+#stage{background:var(--deep)}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:20px}
+.top h2{margin:0}
+.seg{display:flex}
+.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.seg [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--deep)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:32px 28px;margin:0;padding:0;list-style:none}
+#list canvas{display:block;width:100%;aspect-ratio:1}
+#list input{width:100%;min-height:44px;font:600 16px Figtree,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+#list p{margin:8px 0;color:var(--soft)}
+#list .warn{color:#ffcf9e}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<main class="band" id="stage">
+  <div class="top">
+    <h2 id="count" aria-live="polite">Example</h2>
+    <div class="seg" role="group" aria-label="Bars in the preview">
+      <button id="vertical" aria-pressed="true">Vertical</button><button id="horizontal" aria-pressed="false">Horizontal</button>
+    </div>
+  </div>
+  <ol id="list"></ol>
+</main>
+
+<style>
+#get .row{align-items:center;margin-bottom:12px;gap:16px}
+#status{color:var(--soft)}
+ol.steps{margin:0 0 20px;padding-left:1.4em;max-width:66ch}
+.steps li{margin-bottom:8px;padding-left:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px;margin-top:32px}
+</style>
+<section class="band" id="get">
+  <div class="row">
+    <button class="main" id="build" disabled>Download firmware</button>
+    <span id="status" role="status">Add at least one model first.</span>
+  </div>
+  <div class="cols">
+    <div>
+      <h2>Copy it to the board</h2>
+      <ol class="steps">
+        <li>Unplug the Pixel Count from USB.</li>
+        <li>Hold the small button marked B on the XIAO RP2040 module while you plug it into a computer. A drive named RPI-RP2 appears.</li>
+        <li>Copy the <code>.uf2</code> file onto that drive. The board restarts by itself.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Run the test</h2>
+      <ol class="steps">
+        <li>Hold the button for 2 seconds to open the model list.</li>
+        <li>Tap for the next model, and hold to start the test.</li>
+        <li>Tap to switch between vertical and horizontal bars, and hold to go back.</li>
+      </ol>
+    </div>
+  </div>
+  <p>The models you add replace the ones that come with the firmware. They stay on the board through later firmware updates, until you load a new set from here.</p>
+  <p>For the V2 board with the XIAO RP2040 only, not the V2 Lite. <a href="https://github.com/computergeek1507/SB_Pixel_Count">Source on GitHub</a></p>
+</section>
+
+<script src="builder.js"></script>
+<script>
+{
+  const FIRMWARE_URL = "../V2/Firmware/SB_Pixel_Count.ino.uf2";
+  const FILE_NAME = "SB_Pixel_Count_V2_models.uf2";
+  const COLORS = ["#ff4338", "#2fe05a", "#4f83ff"];
+  const $ = id => document.getElementById(id);
+  let models = [];
+  let axis = 0;
+
+  // Shown until the first file is added. It never goes into the firmware.
+  const example = {name: "Star", width: 41, height: 37, points: []};
+  const corners = [...Array(10)].map((_, i) => {
+    const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 9 : 20;
+    return [20 + r * Math.cos(a), 20 + r * Math.sin(a)];
+  });
+  corners.forEach(([x, y], i) => {
+    const [nx, ny] = corners[(i + 1) % 10];
+    for (let t = 0; t < 1; t += .2) example.points.push([Math.round(x + (nx - x) * t), Math.round(y + (ny - y) * t)]);
+  });
+
+  async function loadFirmware() {
+    const reply = await fetch(FIRMWARE_URL);
+    if (!reply.ok) throw new Error("Couldn't load the base firmware. Check your connection and try again.");
+    return new Uint8Array(await reply.arrayBuffer());
+  }
+
+  async function saveFile(bytes) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([bytes], {type: "application/octet-stream"}));
+    link.download = FILE_NAME;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    return true;
+  }
+
+  function draw(canvas, model) {
+    const size = canvas.width = canvas.height = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1));
+    const g = canvas.getContext("2d");
+    const lit = model.points.slice(0, Builder.PIXEL_COUNT);
+    const radius = Math.max(size / 150, Math.min(size / 45, size / Math.sqrt(lit.length) / 5));
+    const scale = (size - radius * 4) / Math.max(model.width - 1, model.height - 1, 1);
+    const ox = (size - (model.width - 1) * scale) / 2, oy = (size - (model.height - 1) * scale) / 2;
+    for (const p of lit) {
+      if (!p) continue;
+      g.fillStyle = COLORS[Builder.barColor(model, p, axis)];
+      g.beginPath();
+      g.arc(ox + p[0] * scale, oy + p[1] * scale, radius, 0, 7);
+      g.fill();
+    }
+  }
+
+  const el = (tag, props = {}, ...children) => {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...children);
+    return e;
+  };
+
+  function drawAll() {
+    const shown = models.length ? models : [example];
+    document.querySelectorAll("#list canvas").forEach((c, i) => draw(c, shown[i]));
+  }
+
+  function render() {
+    const total = models.length;
+    $("count").textContent = total ? `${total} model${total > 1 ? "s" : ""} on the board` : "Example";
+    $("build").disabled = !total;
+    $("status").textContent = total ? "" : "Add at least one model first.";
+    $("list").replaceChildren(...(total ? models : [example]).map((m, i) => {
+      const canvas = el("canvas");
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", `Color bars on ${m.name}`);
+      const item = el("li", {}, canvas);
+      if (!total) {
+        item.append(el("p", {textContent: "This is how a 50 pixel star looks in the test. Your models show up here."}));
+        return item;
+      }
+      const name = el("input", {id: `name-${i}`, value: m.name, maxLength: Builder.NAME_MAX});
+      name.setAttribute("aria-label", "Name on the board");
+      name.oninput = () => { m.name = name.value; };
+      const up = el("button", {textContent: "Move up", disabled: i === 0});
+      up.onclick = () => { models.splice(i - 1, 0, ...models.splice(i, 1)); render(); };
+      const remove = el("button", {textContent: "Remove"});
+      remove.onclick = () => { models.splice(i, 1); render(); };
+      item.append(name, el("p", {textContent: `${m.points.length} pixels`}),
+        ...m.warnings.map(w => el("p", {className: "warn", textContent: w})),
+        el("div", {className: "row"}, up, remove));
+      return item;
+    }));
+    drawAll();
+  }
+
+  async function addFiles(files) {
+    const errors = [];
+    for (const file of files) {
+      try {
+        models.push(...Builder.parseXModel(await file.text(), file.name));
+      } catch (e) {
+        errors.push(el("li", {textContent: `${file.name}: ${e.message}`}));
+      }
+    }
+    $("errors").replaceChildren(...errors);
+    render();
+  }
+
+  $("files").onchange = async e => { await addFiles([...e.target.files]); e.target.value = ""; };
+  addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+  addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
+  addEventListener("drop", e => {
+    e.preventDefault();
+    $("drop").classList.remove("over");
+    addFiles([...e.dataTransfer.files]);
+  });
+
+  function setAxis(value) {
+    axis = value;
+    $("vertical").setAttribute("aria-pressed", axis === 0);
+    $("horizontal").setAttribute("aria-pressed", axis === 1);
+    drawAll();
+  }
+  $("vertical").onclick = () => setAxis(0);
+  $("horizontal").onclick = () => setAxis(1);
+
+  $("build").onclick = async () => {
+    const unnamed = models.findIndex(m => !m.name.trim());
+    if (unnamed >= 0) {
+      $("status").textContent = "Give every model a name.";
+      $(`name-${unnamed}`).focus();
+      return;
+    }
+    $("build").disabled = true;
+    $("status").textContent = "Building…";
+    try {
+      const saved = await saveFile(Builder.buildFirmware(await loadFirmware(), models));
+      $("status").textContent = saved ? `Saved ${FILE_NAME}. Now copy it to the board.` : "Download canceled.";
+    } catch (e) {
+      $("status").textContent = e.message;
+    }
+    $("build").disabled = !models.length;
+  };
+
+  new ResizeObserver(drawAll).observe($("list"));
+  render();
+}
+</script>
+</body>
+</html>

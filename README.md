@@ -53,7 +53,9 @@ In xLights, export the model as a `.xmodel` file. It must be a custom model; for
 
 On the V3 Pro (default build), copy the file to the root of the SD card (up to 64 models). Models on the card are listed first, by file name, followed by the ones built into the firmware. If a file holds several models, the first custom model is used.
 
-To build models into the firmware, which is the only option on V1, V2 and the FSEQ player build:
+For the V2, the [model builder page](https://computergeek1507.github.io/SB_Pixel_Count/model-builder/) makes a `.uf2` with your models in it, with nothing to install. It runs in the browser and adds the models to `V2/Firmware/SB_Pixel_Count.ino.uf2`, so update that file when the firmware changes. The models replace the built-in ones and stay on the board through later firmware updates.
+
+To compile models into the firmware instead, which works on every board:
 
 1. Put the file in `Firmware/Models/` and delete any models you don't want listed.
 2. Run `python Firmware/tools/xmodel2header.py` (Python 3, no extra packages) to regenerate `ModelData.h`.

@@ -1,6 +1,7 @@
 #include "ModelTest.h"
 
 #include "CardModels.h"
+#include "FlashModels.h"
 #include "TestModel.h"
 #include "ModelData.h"
 
@@ -8,7 +9,7 @@
 #define MENU_ROWS 5
 #define LINE_CHARS 21       // characters per OLED line at text size 1
 
-static const int kBuiltInCount = sizeof(kTestModels) / sizeof(kTestModels[0]);
+static const int kCompiledCount = sizeof(kTestModels) / sizeof(kTestModels[0]);
 
 static Adafruit_NeoPixel *sPixels = nullptr;
 static Adafruit_SSD1306 *sOled = nullptr;
@@ -19,6 +20,17 @@ static const char *sError = "No model";  // nullptr while sCurrent is valid
 void modelTestInit(Adafruit_NeoPixel &pixels, Adafruit_SSD1306 &oled) {
   sPixels = &pixels;
   sOled = &oled;
+  flashModelsInit();
+}
+
+// Models in the firmware: the ones added by the web builder if there are any,
+// otherwise the ones compiled in.
+static int builtInCount() {
+  return flashModelsCount() > 0 ? flashModelsCount() : kCompiledCount;
+}
+
+static TestModel builtInModel(int index) {
+  return flashModelsCount() > 0 ? flashModelsGet(index) : kTestModels[index];
 }
 
 // Models on the SD card are listed before the built-in ones.
@@ -30,14 +42,14 @@ static int cardCount() {
 #endif
 }
 
-int modelTestCount() { return cardCount() + kBuiltInCount; }
+int modelTestCount() { return cardCount() + builtInCount(); }
 
 static const char *entryName(int index) {
 #if defined(SD_XMODEL_TESTER)
   if (index < cardCount()) return cardModelsName(index);
 #endif
   index -= cardCount();
-  return index < kBuiltInCount ? kTestModels[index].name : "Exit";
+  return index < builtInCount() ? builtInModel(index).name : "Exit";
 }
 
 void modelTestSelect(int index) {
@@ -48,7 +60,7 @@ void modelTestSelect(int index) {
     return;
   }
 #endif
-  sCurrent = kTestModels[index - cardCount()];
+  sCurrent = builtInModel(index - cardCount());
   sError = nullptr;
 }
 
