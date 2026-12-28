@@ -39,11 +39,13 @@ Each variant folder that has its own `PCB/` directory also has its own `jlcpcb/p
 
 The RP2040 firmware (V1, V2, V3 Pro) can show static red/green/blue bars on a prop, mapped through its xLights custom model, to check that the pixels are in the right holes.
 
-**Using it** (button A on the V3 Pro)
+**Using it**
 
 - Hold the button about 2 seconds to open the model list. Releasing earlier, when the screen says "Release: Count", recounts the pixels.
 - In the list: tap for the next model, hold to start the test. "Exit" at the end of the list returns to the normal modes.
 - In the test: tap to switch between vertical and horizontal bars, hold to go back to the list.
+
+On the V3 Pro, button A works as above. Tapping button B opens the FSEQ menu if an SD card is found, or the model list if not. Once the list is open, either button works.
 
 **Adding models**
 

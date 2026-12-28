@@ -21,6 +21,9 @@ void fseqInit(int csPin, Adafruit_NeoPixel &pixels, Adafruit_SSD1306 &oled, uint
 // Returns the number of files found (0 if no card / no files).
 int fseqScanFiles();
 
+// True if the last fseqScanFiles() found an SD card, even one with no files.
+bool fseqCardFound();
+
 int fseqFileCount();
 const char *fseqFileName(int index);
 

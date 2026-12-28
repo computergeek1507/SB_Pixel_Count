@@ -126,7 +126,7 @@ void setup() {
   modelTestInit(strip, display);
 
 #if defined(HAS_SD_CARD)
-  button2.attachPress(Button2ShortPress, &button2);
+  button2.attachClick(Button2Click, &button2);
   button2.attachLongPressStart(Button2LongPress, &button2);
   button2.setDebounceMs(20);
   button2.setLongPressIntervalMs(800);
@@ -152,6 +152,10 @@ void loop() {
     return;
   }
 
+#if defined(HAS_SD_CARD)
+  button2.tick();
+#endif
+
   if (appState == AppState::MODEL_MENU) {
     modelTestDrawMenu(modelMenuIndex);
     delay(10);
@@ -167,8 +171,6 @@ void loop() {
   }
 
 #if defined(HAS_SD_CARD)
-  button2.tick();
-
   if (appState == AppState::FSEQ_MENU) {
     fseqDrawMenu(fseqMenuIndex);
     delay(10);
@@ -307,8 +309,7 @@ void DuringLongPress(void *oneButton)
 {
   if (holdPending && button.getPressedMs() >= MODEL_MENU_HOLD_MS) {
     holdPending = false;
-    modelMenuIndex = 0;
-    openModelMenu();
+    startModelTest();
   }
 }
 
@@ -319,6 +320,12 @@ void LongPressStop(void *oneButton)
     holdPending = false;
     countPixels();
   }
+}
+
+void startModelTest()
+{
+  modelMenuIndex = 0;
+  openModelMenu();
 }
 
 void openModelMenu()
@@ -358,15 +365,19 @@ void drawHoldPrompt()
 }
 
 #if defined(HAS_SD_CARD)
-// Button B: browse and play FSEQ files from the SD card.
-void Button2ShortPress(void *oneButton)
+// Button B: browse and play FSEQ files if there is an SD card, otherwise open
+// the model test. Called on release, so a hold doesn't also count as a tap.
+void Button2Click(void *oneButton)
 {
   switch (appState) {
     case AppState::NORMAL:
+      drawCheckingCard();  // looking for a missing card can take a few seconds
       fseqScanFiles();
-      if (fseqFileCount() > 0) {
+      if (fseqCardFound()) {
         fseqMenuIndex = 0;
         appState = AppState::FSEQ_MENU;
+      } else {
+        startModelTest();
       }
       break;
     case AppState::FSEQ_MENU:
@@ -378,19 +389,36 @@ void Button2ShortPress(void *oneButton)
       fseqStop();
       appState = AppState::FSEQ_MENU;
       break;
-    default:
+    case AppState::MODEL_MENU:
+    case AppState::MODEL_TEST:
+      Click(oneButton);  // same as button A
       break;
   }
 }
 
-// this function will be called when the button is released.
+// Called once button B has been held for the long press time.
 void Button2LongPress(void *oneButton)
 {
+  if (appState == AppState::MODEL_MENU || appState == AppState::MODEL_TEST) {
+    LongPress(oneButton);  // same as button A
+    return;
+  }
   if (appState == AppState::FSEQ_MENU && fseqFileCount() > 0) {
     if (fseqStart(fseqMenuIndex)) {
       appState = AppState::FSEQ_PLAYING;
     }
   }
+}
+
+void drawCheckingCard()
+{
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print("Checking");
+  display.setCursor(0, 16);
+  display.print("SD card...");
+  display.display();
 }
 #endif
 
