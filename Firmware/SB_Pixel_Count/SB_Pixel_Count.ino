@@ -212,38 +212,50 @@ void loop() {
     case 0:
         rainbowCycle(color);
         mode_str ="Rainbow";
-      break;
+      break;    
     case 1:
-        setColorWith50();
+      set_color(strip.Color(255,0,0));// Red
+      mode_str ="Red";
+      break;
+    case 2:
+      set_color(strip.Color(0,255,0));    // Green
+      mode_str ="Green";
+      break;
+    case 3:
+      set_color(strip.Color(0,0,255));    // Blue
+      mode_str ="Blue";
+      break;
+    case 4:
+      set_color(strip.Color(255,255,0));    // Yellow
+      mode_str ="Yellow";
+      break;
+    case 5:
+      set_color(strip.Color(127,127,127));    // 50% White
+      mode_str ="50% White";
+      break;
+    case 6:
+      set_color(strip.Color(255,255,255));    // 100% White
+      mode_str ="100% White";
+      break;
+    case 7:
+        set_color_blocks(10);
+        mode_str ="Every 10";
+        //setFirstToWhite();
+        //mode_str ="1st White";
+      break;
+    case 8:
+        set_color_blocks(25);
+        mode_str ="Every 25";
+        //setFirstToWhite();
+        //mode_str ="1st White";
+      break;
+    case 9:
+        set_color_blocks(50);
         mode_str ="Every 50";
         //setFirstToWhite();
         //mode_str ="1st White";
       break;
-    case 2:
-      set_color(strip.Color(255,0,0));// Red
-      mode_str ="Red";
-      break;
-    case 3:
-      set_color(strip.Color(0,255,0));    // Green
-      mode_str ="Green";
-      break;
-    case 4:
-      set_color(strip.Color(0,0,255));    // Blue
-      mode_str ="Blue";
-      break;
-    case 5:
-      set_color(strip.Color(255,255,0));    // Yellow
-      mode_str ="Yellow";
-      break;
-    case 6:
-      set_color(strip.Color(127,127,127));    // 50% White
-      mode_str ="50% White";
-      break;
-    case 7:
-      set_color(strip.Color(255,255,255));    // 100% White
-      mode_str ="100% White";
-      break;
-    case 8:
+    case 10:
       set_color(strip.Color(0,0,0));    // black
       mode_str ="Off";
       break;
@@ -273,8 +285,8 @@ void ShortPress(void *oneButton)
     return;
   }
 #endif
-  // Advance to next test mode, wrap around after 6
-  if(++mode > 8) {
+  // Advance to next test mode, wrap around after 10
+  if(++mode > 10) {
     mode = 0;
   }
 }
@@ -690,22 +702,17 @@ void rainbowCycle(uint16_t color) {
     strip2.show();
 #endif
 }
-void setColorWith50() {
+void set_color_blocks(uint16_t block_size ) {
+    uint32_t block_colors[3] = { strip.Color(255,0,0), strip.Color(0,255,0), strip.Color(0,0,255) };
     for(int i=0; i<strip.numPixels(); i++) {
-      if ((i +1) % 50 == 0 && i != 0) { // Add i != 0 to avoid triggering on the first iteration (i=0)
-          strip.setPixelColor(i, strip.Color(255,255,255));
-        } else {
-          strip.setPixelColor(i, strip.Color(255,0,0));
-        }
+      uint32_t color = block_colors[(i / block_size) % 3];
+      strip.setPixelColor(i, color);
     }
     strip.show();
 #if defined(ON_BOARD_LED)
     for(uint16_t i=0; i< strip2.numPixels(); i++) {
-      if ((i +1) % 50 == 0 && i != 0) { // Add i != 0 to avoid triggering on the first iteration (i=0)
-          strip2.setPixelColor(i, strip2.Color(255,255,255));
-        } else {
-          strip2.setPixelColor(i, strip2.Color(255,0,0));
-        }
+      uint32_t color = block_colors[(i / block_size) % 3];
+      strip2.setPixelColor(i, color);
     }
     strip2.show();
 #endif

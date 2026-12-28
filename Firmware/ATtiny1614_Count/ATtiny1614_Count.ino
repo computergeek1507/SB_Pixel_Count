@@ -160,15 +160,15 @@ void rainbowCycle(uint16_t colorOffset) {
   SREG = oldSREG;
 }
 
-void setColorWith50() {
+void setColorBlocks(uint16_t block_size) {
   rgb pix[1];
   const uint8_t oldSREG = SREG;
   cli();
   for (uint16_t i = 0; i < PIXEL_COUNT; i++) {
-    bool marker = ((i + 1) % 50 == 0) && (i != 0);
-    pix[0].r = 255;
-    pix[0].g = marker ? 255 : 0;
-    pix[0].b = marker ? 255 : 0;
+    uint8_t block_color = (i / block_size) % 3;
+    pix[0].r = (block_color == 0) ? 255 : 0;
+    pix[0].g = (block_color == 1) ? 255 : 0;
+    pix[0].b = (block_color == 2) ? 255 : 0;
     strip.sendPixels(1, pix);
   }
   SREG = oldSREG;
@@ -267,7 +267,7 @@ void countPixels() {
 // ---- Button callbacks ----
 
 void ShortPress(void* oneButton) {
-  if (++mode > 8) {
+  if (++mode > 10) {
     mode = 0;
   }
 }
@@ -313,14 +313,17 @@ void loop() {
   const char* mode_str;
   switch (mode) {
     case 0: rainbowCycle(color); mode_str = "Rainbow"; break;
-    case 1: setColorWith50(); mode_str = "Every 50"; break;
-    case 2: setAllColor(255, 0, 0); mode_str = "Red"; break;
-    case 3: setAllColor(0, 255, 0); mode_str = "Green"; break;
-    case 4: setAllColor(0, 0, 255); mode_str = "Blue"; break;
-    case 5: setAllColor(255, 255, 0); mode_str = "Yellow"; break;
-    case 6: setAllColor(127, 127, 127); mode_str = "50% White"; break;
-    case 7: setAllColor(255, 255, 255); mode_str = "100% White"; break;
-    case 8: setAllColor(0, 0, 0); mode_str = "Off"; break;
+    
+    case 1: setAllColor(255, 0, 0); mode_str = "Red"; break;
+    case 2: setAllColor(0, 255, 0); mode_str = "Green"; break;
+    case 3: setAllColor(0, 0, 255); mode_str = "Blue"; break;
+    case 4: setAllColor(255, 255, 0); mode_str = "Yellow"; break;
+    case 5: setAllColor(127, 127, 127); mode_str = "50% White"; break;
+    case 6: setAllColor(255, 255, 255); mode_str = "100% White"; break;
+	  case 7: setColorBlocks(10); mode_str = "Every 10"; break;
+	  case 8: setColorBlocks(25); mode_str = "Every 25"; break;
+	  case 9: setColorBlocks(50); mode_str = "Every 50"; break;
+    case 10: setAllColor(0, 0, 0); mode_str = "Off"; break;
   }
 
   delay(10);
