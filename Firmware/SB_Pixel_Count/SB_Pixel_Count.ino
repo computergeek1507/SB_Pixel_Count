@@ -6,6 +6,7 @@
 #include <OneButton.h>
 #include "BoardConfig.h"
 #include "FseqPlayer.h"
+#include "ModelTest.h"
 
 #if defined(VERSION2)
 int PIXEL2_Power = 11;
@@ -18,6 +19,9 @@ int PIXEL2_Power = 11;
 #define PIXEL_CURRENT_DIFF3 3
 #define CURRENT_READ_DELAY 10
 #define CURRENT_REREAD_DELAY 3
+
+#define MODEL_MENU_HOLD_MS 2000    // Hold this long to open the model test list
+#define MODEL_TEST_REFRESH_MS 250  // Redraw interval while a model test is shown
 
 #define NUM_OFF_READING 5
 #define NUM_SINGLE_READING 3
@@ -49,10 +53,16 @@ OneButton button2 = OneButton(
   true         // Enable internal pull-up resistor
 );
 
-enum class AppState { NORMAL, FSEQ_MENU, FSEQ_PLAYING };
-AppState appState = AppState::NORMAL;
 int fseqMenuIndex = 0;
 #endif
+
+enum class AppState { NORMAL, FSEQ_MENU, FSEQ_PLAYING, MODEL_MENU, MODEL_TEST };
+AppState appState = AppState::NORMAL;
+int modelMenuIndex = 0;
+BarPattern modelBars = BarPattern::VERTICAL;
+unsigned long modelTestDrawnMs = 0;
+bool modelTestDirty = false;
+bool holdPending = false;  // held past a long press, not yet a count or the menu
 
 uint32_t pixel_count = 0;
 uint16_t color = 0;
@@ -106,9 +116,14 @@ void setup() {
   display.display(); // actually display all of the above
 
   button.attachPress(ShortPress, &button);
+  button.attachClick(Click, &button);
   button.attachLongPressStart(LongPress, &button);
+  button.attachDuringLongPress(DuringLongPress, &button);
+  button.attachLongPressStop(LongPressStop, &button);
   button.setDebounceMs(20);
-  button.setLongPressIntervalMs(800);
+  button.setPressMs(800);
+
+  modelTestInit(strip, display);
 
 #if defined(HAS_SD_CARD)
   button2.attachPress(Button2ShortPress, &button2);
@@ -129,6 +144,27 @@ void setup() {
 
 void loop() {
   button.tick();
+
+  if (holdPending) {
+    drawHoldPrompt();
+    delay(10);
+    yield();
+    return;
+  }
+
+  if (appState == AppState::MODEL_MENU) {
+    modelTestDrawMenu(modelMenuIndex);
+    delay(10);
+    yield();
+    return;
+  }
+
+  if (appState == AppState::MODEL_TEST) {
+    updateModelTest();
+    delay(10);
+    yield();
+    return;
+  }
 
 #if defined(HAS_SD_CARD)
   button2.tick();
@@ -206,8 +242,14 @@ void loop() {
   display.display();
 }
 
+// Called as soon as the button goes down, so it also fires at the start of a
+// hold. The model test uses Click instead, otherwise holding to select a model
+// would first move to the next one.
 void ShortPress(void *oneButton)
 {
+  if (appState == AppState::MODEL_MENU || appState == AppState::MODEL_TEST) {
+    return;
+  }
 #if defined(HAS_SD_CARD)
   // Button A cancels out of the FSEQ menu/playback back to normal mode.
   if (appState != AppState::NORMAL) {
@@ -224,15 +266,95 @@ void ShortPress(void *oneButton)
   }
 }
 
-// this function will be called when the button is released.
+// Called when the button is released after a tap, never after a hold.
+void Click(void *oneButton)
+{
+  if (appState == AppState::MODEL_MENU) {
+    modelMenuIndex = (modelMenuIndex + 1) % (modelTestCount() + 1);  // + Exit
+  } else if (appState == AppState::MODEL_TEST) {
+    modelBars = modelBars == BarPattern::VERTICAL ? BarPattern::HORIZONTAL : BarPattern::VERTICAL;
+    modelTestDirty = true;
+  }
+}
+
+// Called once the button has been held for the long press time.
 void LongPress(void *oneButton)
 {
-#if defined(HAS_SD_CARD)
-  if (appState != AppState::NORMAL) {
+  switch (appState) {
+    case AppState::NORMAL:
+      // Release now to count, or keep holding for the model list.
+      holdPending = true;
+      break;
+    case AppState::MODEL_MENU:
+      if (modelMenuIndex < modelTestCount()) {
+        modelBars = BarPattern::VERTICAL;
+        modelTestDirty = true;
+        appState = AppState::MODEL_TEST;
+      } else {
+        appState = AppState::NORMAL;
+      }
+      break;
+    case AppState::MODEL_TEST:
+      openModelMenu();
+      break;
+    default:
+      break;
+  }
+}
+
+// Called repeatedly while the button stays held after a long press.
+void DuringLongPress(void *oneButton)
+{
+  if (holdPending && button.getPressedMs() >= MODEL_MENU_HOLD_MS) {
+    holdPending = false;
+    modelMenuIndex = 0;
+    openModelMenu();
+  }
+}
+
+// Called when the button is released after a long press.
+void LongPressStop(void *oneButton)
+{
+  if (holdPending) {
+    holdPending = false;
+    countPixels();
+  }
+}
+
+void openModelMenu()
+{
+  strip.clear();
+  strip.show();
+  appState = AppState::MODEL_MENU;
+}
+
+void updateModelTest()
+{
+  if (!modelTestDirty && millis() - modelTestDrawnMs < MODEL_TEST_REFRESH_MS) {
     return;
   }
-#endif
-  countPixels();
+  modelTestDirty = false;
+  modelTestDrawnMs = millis();
+  // Resend the static pattern too, so a prop plugged in mid-test lights up.
+  modelTestShowBars(modelMenuIndex, modelBars);
+  float volts = ina219.getBusVoltage_V() + ina219.getShuntVoltage_mV() / 1000;
+  modelTestDrawStatus(modelMenuIndex, modelBars, pixel_count, volts,
+                      ina219.getCurrent_mA() / 1000);
+}
+
+void drawHoldPrompt()
+{
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print("Release:");
+  display.setCursor(0, 16);
+  display.print(" Count");
+  display.setCursor(0, 32);
+  display.print("Hold:");
+  display.setCursor(0, 48);
+  display.print(" Models");
+  display.display();
 }
 
 #if defined(HAS_SD_CARD)
@@ -255,6 +377,8 @@ void Button2ShortPress(void *oneButton)
     case AppState::FSEQ_PLAYING:
       fseqStop();
       appState = AppState::FSEQ_MENU;
+      break;
+    default:
       break;
   }
 }
